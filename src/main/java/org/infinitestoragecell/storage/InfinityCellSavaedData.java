@@ -16,7 +16,6 @@ public class InfinityCellSavaedData extends SavedData {
     private final Map<UUID, InfinityCellDataStorage> cells = new HashMap<>();
 
     public InfinityCellSavaedData() {
-        setDirty();
     }
 
     public InfinityCellSavaedData(CompoundTag nbt) {
@@ -25,7 +24,6 @@ public class InfinityCellSavaedData extends SavedData {
             CompoundTag cell = cellList.getCompound(i);
             cells.put(cell.getUUID("uuid"), InfinityCellDataStorage.fromNbt(cell.getCompound("data")));
         }
-        setDirty();
     }
 
     @Override
@@ -41,29 +39,30 @@ public class InfinityCellSavaedData extends SavedData {
         return nbt;
     }
 
-    public void updateCell(UUID uuid, InfinityCellDataStorage infinityCellDataStorage) {
-        cells.put(uuid, infinityCellDataStorage);
-        setDirty();
+    // Older builds saved cells in whichever dimension loaded last. Keep those
+    // records in their original SavedData, with overworld records taking priority.
+    private final Map<UUID, InfinityCellSavaedData> legacyOwners = new HashMap<>();
+
+    public void registerLegacyData(InfinityCellSavaedData data) {
+        for (UUID id : data.cells.keySet()) {
+            if (!cells.containsKey(id)) legacyOwners.putIfAbsent(id, data);
+        }
     }
 
-    public InfinityCellDataStorage getOrCreateCell(UUID uuid) {
-        if (!cells.containsKey(uuid)) {
-            updateCell(uuid, new InfinityCellDataStorage());
-        }
-        return cells.get(uuid);
+    public InfinityCellDataStorage getCell(UUID uuid) {
+        return legacyOwners.getOrDefault(uuid, this).cells.get(uuid);
     }
 
-    public void modifyCell(UUID cellID, ListTag keys, long[] amounts) {
-        InfinityCellDataStorage cellToModify = getOrCreateCell(cellID);
-        if (keys != null && amounts != null) {
-            cellToModify.keys = keys;
-            cellToModify.amounts = amounts;
-        }
-        updateCell(cellID, cellToModify);
+    public void modifyCell(UUID uuid, InfinityCellDataStorage storage) {
+        var owner = legacyOwners.getOrDefault(uuid, this);
+        owner.cells.put(uuid, storage);
+        owner.setDirty();
     }
 
     public void removeCell(UUID uuid) {
-        cells.remove(uuid);
-        setDirty();
+        var owner = legacyOwners.getOrDefault(uuid, this);
+        legacyOwners.remove(uuid);
+        owner.cells.remove(uuid);
+        owner.setDirty();
     }
 }

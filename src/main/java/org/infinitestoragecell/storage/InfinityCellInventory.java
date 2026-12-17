@@ -9,10 +9,6 @@ import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.objects.Object2LongMap;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.infinitestoragecell.Config;
@@ -26,34 +22,20 @@ public class InfinityCellInventory implements StorageCell {
     private final ItemStack stack;
     private final ISaveProvider container;
     private final AEKeyType keyType;
-    private Object2LongMap<AEKey> storedMap;
+    private final boolean big;
+    private InfinityCellDataStorage storage;
     private boolean isPersisted = true;
 
-    private InfinityCellInventory(AEKeyType keyType, ItemStack stack, ISaveProvider saveProvider) {
+    private InfinityCellInventory(InfinityCellItem cellType, ItemStack stack, ISaveProvider saveProvider) {
         this.stack = stack;
         container = saveProvider;
-        this.keyType = keyType;
-        storedMap = null;
-        initData();
-    }
-
-    private InfinityCellDataStorage getCellStorage() {
-        if (getUUID() == null) {
-            return InfinityCellDataStorage.EMPTY;
-        } else {
-            return getStorageInstance().getOrCreateCell(getUUID());
-        }
-    }
-
-    private void initData() {
-        if (!hasUUID()) {
-            getCellStoredMap();
-        }
+        this.keyType = cellType.getKeyType();
+        this.big = cellType.isBig();
     }
 
     @Override
     public CellState getStatus() {
-        if (getCellStoredMap().isEmpty()) {
+        if (storage().isEmpty()) {
             return CellState.EMPTY;
         }
         return CellState.NOT_EMPTY;
@@ -66,21 +48,20 @@ public class InfinityCellInventory implements StorageCell {
 
     @Override
     public Component getDescription() {
-        return null;
+        return stack.getHoverName();
     }
 
     public boolean hasUUID() {
-        return stack.hasTag() && stack.getOrCreateTag().contains("uuid");
+        return stack.hasTag() && stack.getTag().hasUUID("uuid");
     }
 
     public UUID getUUID() {
-        if (hasUUID()) return stack.getOrCreateTag().getUUID("uuid");
-        else return null;
+        return hasUUID() ? stack.getTag().getUUID("uuid") : null;
     }
 
     static InfinityCellInventory createInventory(ItemStack stack, ISaveProvider saveProvider) {
         if (stack.getItem() instanceof InfinityCellItem cellType) {
-            return new InfinityCellInventory(cellType.getKeyType(), stack, saveProvider);
+            return new InfinityCellInventory(cellType, stack, saveProvider);
         }
         return null;
     }
@@ -89,30 +70,24 @@ public class InfinityCellInventory implements StorageCell {
         return InfinityCellSavaedData.INSTANCE;
     }
 
-    private Object2LongMap<AEKey> getCellStoredMap() {
-        if (storedMap == null) {
-            storedMap = new Object2LongOpenHashMap<>();
-            loadCellStoredMap();
+    private InfinityCellDataStorage storage() {
+        if (storage == null) {
+            UUID id = getUUID();
+            if (id != null) storage = getStorageInstance().getCell(id);
+            if (storage == null) storage = big ? new BigCellDataStorage() : new LongCellDataStorage();
         }
-        return storedMap;
+        return storage;
     }
 
-    private void loadCellStoredMap() {
-        boolean corruptedTag = false;
-        if (!stack.hasTag()) return;
-        long[] amounts = getCellStorage().amounts;
-        for (int i = 0; i < amounts.length; i++) {
-            long amount = amounts[i];
-            AEKey key = AEKey.fromTagGeneric(getCellStorage().keys.getCompound(i));
-            if (amount <= 0 || key == null) {
-                corruptedTag = true;
-            } else {
-                getCellStoredMap().put(key, amount);
-            }
+    private InfinityCellDataStorage writableStorage() {
+        var data = storage();
+        if (big && data instanceof LongCellDataStorage original) {
+            // Smithing carries over the UUID. Promote an existing general cell only
+            // on its first mutation, never just for an AE2 probe.
+            storage = original.upgrade();
+            getStorageInstance().modifyCell(getUUID(), storage);
         }
-        if (corruptedTag) {
-            saveChanges();
-        }
+        return storage;
     }
 
     private void saveChanges() {
@@ -126,85 +101,49 @@ public class InfinityCellInventory implements StorageCell {
 
     @Override
     public void getAvailableStacks(KeyCounter out) {
-        for (Object2LongMap.Entry<AEKey> entry : getCellStoredMap().object2LongEntrySet()) {
-            out.add(entry.getKey(), entry.getLongValue());
-        }
+        storage().collect(out);
     }
 
     @Override
     public void persist() {
         if (isPersisted) return;
-        if (getCellStoredMap().isEmpty()) {
-            if (hasUUID()) {
-                getStorageInstance().removeCell(getUUID());
-                if (stack.getTag() != null) {
-                    stack.getTag().remove("uuid");
-                }
-                initData();
+        UUID id = getUUID();
+        if (id != null) {
+            if (storage.isEmpty()) {
+                getStorageInstance().removeCell(id);
+                stack.removeTagKey("uuid");
+                stack.removeTagKey("bytes");
+                storage = null;
+            } else {
+                getStorageInstance().modifyCell(id, storage);
+                stack.getOrCreateTag().putDouble("bytes", storage.bytes());
             }
-            return;
-        }
-        LongArrayList amounts = new LongArrayList(getCellStoredMap().size());
-        ListTag keys = new ListTag();
-        for (Object2LongMap.Entry<AEKey> entry : getCellStoredMap().object2LongEntrySet()) {
-            long amount = entry.getLongValue();
-            if (amount > 0) {
-                keys.add(entry.getKey().toTagGeneric());
-                amounts.add(amount);
-            }
-        }
-        if (keys.isEmpty()) {
-            getStorageInstance().updateCell(getUUID(), new InfinityCellDataStorage());
-        } else {
-            getStorageInstance().modifyCell(getUUID(), keys, amounts.toArray(new long[0]));
         }
         isPersisted = true;
     }
 
     @Override
     public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
-        if (amount == 0 || !keyType.contains(what)) return 0;
-        if (what instanceof AEItemKey itemKey && itemKey.getItem() instanceof InfinityCellItem) return 0;
-        if (!hasUUID()) {
-            stack.getOrCreateTag().putUUID("uuid", UUID.randomUUID());
-            getStorageInstance().getOrCreateCell(getUUID());
-            loadCellStoredMap();
+        if (amount <= 0 || (keyType != null && !keyType.contains(what))) return 0;
+        if (what instanceof AEItemKey item && item.getItem() instanceof InfinityCellItem) return 0;
+        if (mode == Actionable.SIMULATE) {
+            return big || !hasUUID() ? amount : storage().insert(what, amount, false);
         }
-        long currentAmount = getCellStoredMap().getLong(what);
-        if (mode == Actionable.MODULATE) {
-            getCellStoredMap().put(what, currentAmount + amount);
+        long accepted = writableStorage().insert(what, amount, true);
+        if (accepted > 0) {
+            if (!hasUUID()) stack.getOrCreateTag().putUUID("uuid", UUID.randomUUID());
             saveChanges();
         }
-        return amount;
+        return accepted;
     }
 
     @Override
     public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
-        long currentAmount = getCellStoredMap().getLong(what);
-        if (currentAmount > 0) {
-            if (amount >= currentAmount) {
-                if (mode == Actionable.MODULATE) {
-                    getCellStoredMap().remove(what, currentAmount);
-                    saveChanges();
-                }
-                return currentAmount;
-            } else {
-                if (mode == Actionable.MODULATE) {
-                    getCellStoredMap().put(what, currentAmount - amount);
-                    saveChanges();
-                }
-                return amount;
-            }
-        }
-        return 0;
-    }
-
-    public String getTotalStorage() {
-        double itemCount = 0;
-        for (long storedAmount : getCellStoredMap().values()) {
-            itemCount += storedAmount;
-        }
-        return formatDouble(itemCount);
+        if (amount <= 0 || !hasUUID()) return 0;
+        if (mode == Actionable.SIMULATE) return storage().extract(what, amount, false);
+        long extracted = writableStorage().extract(what, amount, true);
+        if (extracted > 0) saveChanges();
+        return extracted;
     }
 
     private static final DecimalFormat DF = new DecimalFormat("#.##");

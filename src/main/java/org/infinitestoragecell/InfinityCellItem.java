@@ -11,7 +11,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import org.infinitestoragecell.storage.InfinityCellHandler;
 import org.infinitestoragecell.storage.InfinityCellInventory;
 
 import javax.annotation.Nullable;
@@ -23,21 +22,35 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class InfinityCellItem extends Item {
 
+    @Nullable
     private final AEKeyType keyType;
 
-    public InfinityCellItem(AEKeyType keyType) {
+    private final boolean big;
+
+    public InfinityCellItem(@Nullable AEKeyType keyType) {
+        this(keyType, false);
+    }
+
+    public boolean isBig() {
+        return big;
+    }
+
+    public InfinityCellItem(@Nullable AEKeyType keyType, boolean big) {
         super(new Properties().stacksTo(1).fireResistant());
         this.keyType = keyType;
+        this.big = big;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
         Preconditions.checkArgument(stack.getItem() == this);
-        InfinityCellInventory handler = InfinityCellHandler.INSTANCE.getCellInventory(stack, null);
         CompoundTag tag = stack.getTag();
-        if (tag != null && handler != null && handler.hasUUID()) {
-            tooltip.add(Component.literal("UUID: ").withStyle(ChatFormatting.GRAY).append(Component.literal(handler.getUUID().toString()).withStyle(ChatFormatting.AQUA)));
-            tooltip.add(Component.literal("Byte: ").withStyle(ChatFormatting.GRAY).append(Component.literal(handler.getTotalStorage()).withStyle(ChatFormatting.GREEN)));
+        if (tag != null && tag.hasUUID("uuid")) {
+            tooltip.add(Component.literal("UUID: ").withStyle(ChatFormatting.GRAY).append(Component.literal(tag.getUUID("uuid").toString()).withStyle(ChatFormatting.AQUA)));
+            if (tag.contains("bytes")) {
+                String bytes = InfinityCellInventory.formatDouble(tag.getDouble("bytes"));
+                tooltip.add(Component.literal("Byte: ").withStyle(ChatFormatting.GRAY).append(Component.literal(bytes).withStyle(ChatFormatting.GREEN)));
+            }
         }
     }
 }

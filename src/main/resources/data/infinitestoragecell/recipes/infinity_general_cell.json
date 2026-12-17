@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "type": "forge:nbt",
+    "item": "infinitestoragecell:infinity_fluid_cell"
+  },
+  "base": {
+    "type": "forge:nbt",
+    "item": "infinitestoragecell:infinity_item_cell"
+  },
+  "result": {
+    "item": "infinitestoragecell:infinity_general_cell"
+  },
+  "template": {
+    "item": "ae2:fluix_upgrade_smithing_template"
+  }
+}

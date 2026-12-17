@@ -176,8 +176,6 @@ dependencies {
 
     implementation("appeng:appliedenergistics2-forge:15.3.2-beta")
 
-    implementation("dev:Applied-Mekanistics-1.4.2")
-
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -213,6 +211,23 @@ tasks.named('jar', Jar).configure {
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
 }
+
+// Isolate test-only AE key fixtures from the mod and from normal test classpaths.
+sourceSets {
+    cellCheck {
+        compileClasspath = sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+tasks.register('testBigCell', JavaExec) {
+    dependsOn cellCheckClasses
+    workingDir layout.buildDirectory.get().asFile
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    classpath = sourceSets.cellCheck.runtimeClasspath
+    mainClass = 'org.infinitestoragecell.storage.BigCellStorageTest'
+    enableAssertions = true
+}
+tasks.named('check') { dependsOn 'testBigCell' }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation

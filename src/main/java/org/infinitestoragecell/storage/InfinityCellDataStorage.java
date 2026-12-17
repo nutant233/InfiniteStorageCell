@@ -1,35 +1,58 @@
 package org.infinitestoragecell.storage;
 
+import appeng.api.stacks.AEKey;
+import appeng.api.stacks.KeyCounter;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
-public class InfinityCellDataStorage {
+import java.util.ArrayList;
+import java.util.List;
 
-    public static final InfinityCellDataStorage EMPTY = new InfinityCellDataStorage();
+public abstract class InfinityCellDataStorage {
+    // Retain original tags for keys whose add-on is temporarily absent.
+    protected record Unresolved(CompoundTag key, Number amount) {}
+    protected final List<Unresolved> unresolved = new ArrayList<>();
+    private CompoundTag snapshot;
+    private double bytes;
+    private double correction;
 
-    public ListTag keys;
-    public long[] amounts;
+    abstract boolean isEmpty();
+    abstract long insert(AEKey key, long request, boolean commit);
+    abstract long extract(AEKey key, long request, boolean commit);
+    abstract void collect(KeyCounter out);
+    abstract CompoundTag encode();
 
-    public InfinityCellDataStorage() {
-        this(new ListTag(), new long[0]);
+    double bytes() {
+        return bytes + correction;
     }
 
-    private InfinityCellDataStorage(ListTag keys, long[] amounts) {
-        this.keys = keys;
-        this.amounts = amounts;
+    protected void changed(AEKey key, double delta) {
+        snapshot = null;
+        if (isEmpty()) {
+            bytes = correction = 0;
+            return;
+        }
+        // Compensate for small changes alongside very large stacks in the tooltip.
+        delta /= key.getAmountPerByte();
+        double sum = bytes + delta;
+        correction += Math.abs(bytes) >= Math.abs(delta) ? (bytes - sum) + delta : (delta - sum) + bytes;
+        bytes = sum;
     }
 
-    public CompoundTag toNbt() {
-        CompoundTag nbt = new CompoundTag();
-        nbt.put("keys", keys);
-        nbt.putLongArray("amounts", amounts);
-        return nbt;
+    protected static void report(KeyCounter out, AEKey key, long count) {
+        long other = out.get(key);
+        out.set(key, other > Long.MAX_VALUE - count ? Long.MAX_VALUE : other + count);
+    }
+
+    public final CompoundTag toNbt() {
+        if (snapshot == null) snapshot = encode();
+        return snapshot;
     }
 
     public static InfinityCellDataStorage fromNbt(CompoundTag nbt) {
-        ListTag stackKeys = nbt.getList("keys", Tag.TAG_COMPOUND);
-        long[] stackAmounts = nbt.getLongArray("amounts");
-        return new InfinityCellDataStorage(stackKeys, stackAmounts);
+        InfinityCellDataStorage storage = nbt.contains("bigAmounts", Tag.TAG_LIST)
+                ? BigCellDataStorage.decode(nbt) : LongCellDataStorage.decode(nbt);
+        storage.snapshot = nbt;
+        return storage;
     }
 }

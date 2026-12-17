@@ -4,6 +4,7 @@
     "item": "infinitestoragecell:infinite_cell_component"
   },
   "base": {
+    "type": "forge:nbt",
     "item": "ae2:item_storage_cell_256k"
   },
   "result": {
