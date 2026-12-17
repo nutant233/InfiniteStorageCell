@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:smithing",
+  "addition": {
+    "type": "forge:nbt",
+    "item": "infinitestoragecell:infinity_fluid_cell"
+  },
+  "base": {
+    "type": "forge:nbt",
+    "item": "infinitestoragecell:infinity_item_cell"
+  },
+  "result": {
+    "item": "infinitestoragecell:infinity_general_cell"
+  }
+}
