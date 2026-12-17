@@ -25,7 +25,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.MissingMappingsEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.RegistryObject;
 import org.infinitestoragecell.storage.InfinityCellHandler;
 import org.infinitestoragecell.storage.InfinityCellSavaedData;
@@ -44,6 +44,9 @@ public class InfiniteStorageCell {
 
     public static final RegistryObject<Item> INFINITY_BIG_CELL = ITEMS.register("infinity_big_cell", () -> new InfinityCellItem(null, true));
 
+    // Keep the legacy ID registered even when the chemical key provider is absent.
+    public static final RegistryObject<Item> INFINITY_CHEMICAL_CELL = ITEMS.register("infinity_chemical_cell", () -> new InfinityCellItem(null));
+
     public InfiniteStorageCell() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::commonSetup);
@@ -51,16 +54,7 @@ public class InfiniteStorageCell {
         modEventBus.addListener(this::addCreative);
         modEventBus.register(Config.class);
         MinecraftForge.EVENT_BUS.addListener(InfiniteStorageCell::onLevelLoad);
-        MinecraftForge.EVENT_BUS.addListener(InfiniteStorageCell::remapChemicalCell);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
-    }
-
-    private static void remapChemicalCell(MissingMappingsEvent event) {
-        for (var mapping : event.getMappings(ForgeRegistries.Keys.ITEMS, MODID)) {
-            if (mapping.getKey().getPath().equals("infinity_chemical_cell")) {
-                mapping.remap(INFINITY_GENERAL_CELL.get());
-            }
-        }
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
@@ -75,6 +69,7 @@ public class InfiniteStorageCell {
             event.accept(INFINITY_FLUID_CELL);
             event.accept(INFINITY_GENERAL_CELL);
             event.accept(INFINITY_BIG_CELL);
+            if (ModList.get().isLoaded("appmek")) event.accept(INFINITY_CHEMICAL_CELL);
         }
     }
 

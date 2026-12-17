@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:smithing_transform",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "appmek" }
+  ],
+  "addition": {
+    "item": "infinitestoragecell:infinite_cell_component"
+  },
+  "base": {
+    "type": "forge:nbt",
+    "item": "appmek:chemical_storage_cell_256k"
+  },
+  "result": {
+    "item": "infinitestoragecell:infinity_chemical_cell"
+  },
+  "template": {
+    "item": "ae2:fluix_upgrade_smithing_template"
+  }
+}

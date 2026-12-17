@@ -10,7 +10,9 @@ import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.infinitestoragecell.InfiniteStorageCell;
 import org.infinitestoragecell.Config;
 import org.infinitestoragecell.InfinityCellItem;
 
@@ -22,6 +24,8 @@ public class InfinityCellInventory implements StorageCell {
     private final ItemStack stack;
     private final ISaveProvider container;
     private final AEKeyType keyType;
+    private static final ResourceLocation CHEMICAL = new ResourceLocation("appmek", "chemical");
+    private final boolean chemicalOnly;
     private final boolean big;
     private InfinityCellDataStorage storage;
     private boolean isPersisted = true;
@@ -31,6 +35,7 @@ public class InfinityCellInventory implements StorageCell {
         container = saveProvider;
         this.keyType = cellType.getKeyType();
         this.big = cellType.isBig();
+        this.chemicalOnly = cellType == InfiniteStorageCell.INFINITY_CHEMICAL_CELL.get();
     }
 
     @Override
@@ -125,6 +130,7 @@ public class InfinityCellInventory implements StorageCell {
     @Override
     public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
         if (amount <= 0 || (keyType != null && !keyType.contains(what))) return 0;
+        if (chemicalOnly && !CHEMICAL.equals(what.getType().getId())) return 0;
         if (what instanceof AEItemKey item && item.getItem() instanceof InfinityCellItem) return 0;
         if (mode == Actionable.SIMULATE) {
             return big || !hasUUID() ? amount : storage().insert(what, amount, false);
