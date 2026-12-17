@@ -3,27 +3,23 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '1.0.15'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
 version = mod_version
 group = mod_group_id
 
-repositories {
-    mavenLocal()
-}
-
 base {
     archivesName = mod_name
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     version = project.neoforge_version
 
     mods {
-        extendedae {
+        infinitestoragecell {
             sourceSet sourceSets.main
         }
     }
@@ -32,8 +28,22 @@ neoForge {
         client {
             client()
         }
+        server {
+            server()
+            programArgument '--nogui'
+        }
     }
 
+}
+
+// Run with: gradlew -PcellChecks runCellChecks
+if (providers.gradleProperty('cellChecks').isPresent()) {
+    sourceSets.main.java.srcDir 'src/cellChecks/java'
+    neoForge.runs.create('cellChecks') {
+        type = 'gameTestServer'
+        gameDirectory = file('build/cellChecks')
+    }
+    tasks.jar { exclude '**/CellChecks*.class' }
 }
 
 sourceSets.main.resources {
@@ -41,37 +51,23 @@ sourceSets.main.resources {
 }
 
 repositories {
-    maven {
-        name = "TerraformersMC"
-        url = "https://maven.terraformersmc.com/"
-    }
-    maven {
-        name 'cursemaven'
-        url = "https://www.cursemaven.com"
-    }
-    maven {
-        name = "Modmaven"
-        url = uri("https://modmaven.dev/")
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
     mavenCentral()
 }
 
 dependencies {
-    compileOnly 'org.projectlombok:lombok:1.18.42'
-    annotationProcessor 'org.projectlombok:lombok:1.18.42'
-
-    implementation "org.appliedenergistics:appliedenergistics2:19.2.8"
-    implementation "org.appliedenergistics:guideme:2.5.1"
-
-    compileOnly "dev.emi:emi-neoforge:1.1.10+1.21"
-    runtimeOnly "curse.maven:jade-324717:5427817"
+    implementation "maven.modrinth:ae2:${ae2_version}"
+    runtimeOnly "maven.modrinth:guideme:${guideme_version}"
 }
 
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
             minecraft_version   : minecraft_version, minecraft_version_range: minecraft_version_range,
             neo_version         : neoforge_version, neo_version_range: neoforge_version_range,
-            loader_version_range: loader_version_range,
+            loader_version_range: loader_version_range, ae2_version: ae2_version,
             mod_id              : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
             mod_authors         : mod_authors,
     ]

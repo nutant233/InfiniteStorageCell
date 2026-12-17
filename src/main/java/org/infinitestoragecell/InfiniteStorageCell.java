@@ -6,13 +6,10 @@ import appeng.api.storage.StorageCells;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -22,7 +19,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.infinitestoragecell.storage.InfinityCellHandler;
-import org.infinitestoragecell.storage.InfinityCellSavaedData;
+import org.infinitestoragecell.storage.InfinityCellSavedData;
 
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -35,12 +32,13 @@ public class InfiniteStorageCell {
     public static final DeferredRegister<DataComponentType<?>> DR = DeferredRegister
             .create(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
 
-    public static final DeferredHolder<Item, Item> INFINITE_CELL_COMPONENT = ITEMS.register("infinite_cell_component", () -> new Item(new Item.Properties().fireResistant()));
-    public static final DeferredHolder<Item, Item> INFINITY_ITEM_CELL = ITEMS.register("infinity_item_cell", () -> new InfinityCellItem(AEKeyType.items()));
-    public static final DeferredHolder<Item, Item> INFINITY_FLUID_CELL = ITEMS.register("infinity_fluid_cell", () -> new InfinityCellItem(AEKeyType.fluids()));
-    public static final DeferredHolder<Item, Item> INFINITY_GENERAL_CELL = ITEMS.register("infinity_general_cell", () -> new InfinityCellItem(null));
+    public static final DeferredHolder<Item, Item> INFINITE_CELL_COMPONENT = ITEMS.registerSimpleItem("infinite_cell_component", Item.Properties::fireResistant);
+    public static final DeferredHolder<Item, InfinityCellItem> INFINITY_ITEM_CELL = ITEMS.registerItem("infinity_item_cell", properties -> new InfinityCellItem(properties, AEKeyType.items()));
+    public static final DeferredHolder<Item, InfinityCellItem> INFINITY_FLUID_CELL = ITEMS.registerItem("infinity_fluid_cell", properties -> new InfinityCellItem(properties, AEKeyType.fluids()));
+    public static final DeferredHolder<Item, InfinityCellItem> INFINITY_GENERAL_CELL = ITEMS.registerItem("infinity_general_cell", properties -> new InfinityCellItem(properties, null));
+    public static final DeferredHolder<Item, InfinityCellItem> INFINITY_BIG_CELL = ITEMS.registerItem("infinity_big_cell", properties -> new InfinityCellItem(properties, null));
 
     public InfiniteStorageCell(IEventBus modEventBus) {
         modEventBus.addListener(this::commonSetup);
@@ -48,6 +46,8 @@ public class InfiniteStorageCell {
         DR.register(modEventBus);
         modEventBus.addListener(this::addCreative);
         NeoForge.EVENT_BUS.addListener(InfiniteStorageCell::onLevelLoad);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) ->
+                InfinityCellSavedData.INSTANCE = new InfinityCellSavedData());
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
@@ -60,14 +60,13 @@ public class InfiniteStorageCell {
             event.accept(INFINITY_ITEM_CELL.get());
             event.accept(INFINITY_FLUID_CELL.get());
             event.accept(INFINITY_GENERAL_CELL.get());
+            event.accept(INFINITY_BIG_CELL.get());
         }
     }
 
-    private static final SavedData.Factory<InfinityCellSavaedData> FACTORY = new SavedData.Factory<>(InfinityCellSavaedData::new, InfinityCellSavaedData::new, null);
-
     private static void onLevelLoad(LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
-            InfinityCellSavaedData.INSTANCE = serverLevel.getServer().getLevel(Level.OVERWORLD).getDataStorage().computeIfAbsent(FACTORY, "infinite_storage_cell_data");
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == ServerLevel.OVERWORLD) {
+            InfinityCellSavedData.INSTANCE = level.getServer().getDataStorage().computeIfAbsent(InfinityCellSavedData.TYPE);
         }
     }
 

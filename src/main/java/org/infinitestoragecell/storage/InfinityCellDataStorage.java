@@ -1,40 +1,32 @@
 package org.infinitestoragecell.storage;
 
-import appeng.api.stacks.GenericStack;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import org.jetbrains.annotations.NotNull;
+import appeng.api.stacks.AEKey;
+import appeng.api.stacks.KeyCounter;
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 
-import java.util.ArrayList;
-import java.util.List;
-
-public class InfinityCellDataStorage {
-
-    public List<GenericStack> keys;
-
-    public InfinityCellDataStorage() {
-        this(new ArrayList<>());
+abstract sealed class InfinityCellDataStorage permits LongCellStorage, BigCellStorage {
+    static MapCodec<InfinityCellDataStorage> codec() {
+        // Preserve the 1.3 data field. The selected field identifies the backing store.
+        return Codec.mapEither(LongCellStorage.codecForLong().fieldOf("data"), BigCellStorage.codecForBig().fieldOf("big"))
+                .xmap(either -> either.map(normal -> normal, big -> big),
+                        data -> data instanceof LongCellStorage normal ? Either.left(normal) : Either.right((BigCellStorage) data));
     }
 
-    private InfinityCellDataStorage(List<GenericStack> keys) {
-        this.keys = keys;
+    double bytes;
+
+    abstract boolean isEmpty();
+    abstract long insert(AEKey key, long amount, boolean apply);
+    abstract long extract(AEKey key, long amount, boolean apply);
+    abstract void collect(KeyCounter out);
+
+    final double bytes() {
+        return Math.min(Double.MAX_VALUE, Math.max(0, bytes));
     }
 
-    public Tag toNbt(HolderLookup.@NotNull Provider provider) {
-        var nbt = new ListTag();
-        keys.forEach(k -> {
-            nbt.add(GenericStack.writeTag(provider, k));
-        });
-        return nbt;
-    }
-
-    public static InfinityCellDataStorage fromNbt(HolderLookup.@NotNull Provider provider, ListTag nbt) {
-        var list = new ArrayList<GenericStack>();
-        nbt.forEach(k -> {
-            list.add(GenericStack.readTag(provider, (CompoundTag) k));
-        });
-        return new InfinityCellDataStorage(list);
+    static void report(KeyCounter out, AEKey key, long amount) {
+        long current = out.get(key);
+        out.set(key, current > Long.MAX_VALUE - amount ? Long.MAX_VALUE : current + amount);
     }
 }

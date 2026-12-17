@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "infinitestoragecell:infinite_cell_component",
+  "base": "infinitestoragecell:infinity_general_cell",
+  "result": {
+    "id": "infinitestoragecell:infinity_big_cell"
+  },
+  "template": "ae2:fluix_upgrade_smithing_template"
+}

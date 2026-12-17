@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "ae2:spatial_anchor",
+    "N": "minecraft:netherite_block",
+    "M": "ae2:cell_component_256k",
+    "S": "minecraft:nether_star"
+  },
+  "pattern": [
+    "SNS",
+    "MAM",
+    "SNS"
+  ],
+  "result": {
+    "id": "infinitestoragecell:infinite_cell_component"
+  }
+}

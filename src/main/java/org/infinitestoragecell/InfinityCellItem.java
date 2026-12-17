@@ -1,37 +1,37 @@
 package org.infinitestoragecell;
 
 import appeng.api.stacks.AEKeyType;
-import lombok.Getter;
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.component.TooltipDisplay;
+import org.jspecify.annotations.Nullable;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.text.DecimalFormat;
-import java.util.List;
+import java.util.function.Consumer;
 
-@Getter
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class InfinityCellItem extends Item {
 
     @Nullable
     private final AEKeyType keyType;
 
-    public InfinityCellItem(@Nullable AEKeyType keyType) {
-        super(new Properties().stacksTo(1).fireResistant());
+    public InfinityCellItem(Properties properties, @Nullable AEKeyType keyType) {
+        super(properties.stacksTo(1).fireResistant());
         this.keyType = keyType;
     }
 
+    public @Nullable AEKeyType getKeyType() {
+        return keyType;
+    }
+
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext p_339594_, List<Component> tooltip, TooltipFlag p_41424_) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag flag) {
         if (stack.has(InfiniteStorageCell.UUID)) {
-            tooltip.add(Component.literal("UUID: ").withStyle(ChatFormatting.GRAY).append(Component.literal(stack.get(InfiniteStorageCell.UUID).toString()).withStyle(ChatFormatting.AQUA)));
-            tooltip.add(Component.literal("Byte: ").withStyle(ChatFormatting.GRAY).append(Component.literal(formatDouble(stack.getOrDefault(InfiniteStorageCell.BYTE, 0D))).withStyle(ChatFormatting.GREEN)));
+            tooltip.accept(Component.literal("UUID: ").withStyle(ChatFormatting.GRAY).append(Component.literal(stack.get(InfiniteStorageCell.UUID).toString()).withStyle(ChatFormatting.AQUA)));
+            tooltip.accept(Component.literal("Byte: ").withStyle(ChatFormatting.GRAY).append(Component.literal(formatDouble(stack.getOrDefault(InfiniteStorageCell.BYTE, 0D))).withStyle(ChatFormatting.GREEN)));
         }
     }
 
