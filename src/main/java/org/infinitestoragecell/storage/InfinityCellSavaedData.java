@@ -11,12 +11,12 @@ import java.util.UUID;
 
 public class InfinityCellSavaedData extends SavedData {
 
-    public static InfinityCellSavaedData INSTANCE = new InfinityCellSavaedData();
+    public static InfinityCellSavaedData INSTANCE;
 
     private final Map<UUID, InfinityCellDataStorage> cells = new HashMap<>();
 
     public InfinityCellSavaedData() {
-        setDirty();
+
     }
 
     public InfinityCellSavaedData(CompoundTag nbt) {
@@ -25,7 +25,7 @@ public class InfinityCellSavaedData extends SavedData {
             CompoundTag cell = cellList.getCompound(i);
             cells.put(cell.getUUID("uuid"), InfinityCellDataStorage.fromNbt(cell.getCompound("data")));
         }
-        setDirty();
+
     }
 
     @Override
@@ -41,29 +41,15 @@ public class InfinityCellSavaedData extends SavedData {
         return nbt;
     }
 
-    public void updateCell(UUID uuid, InfinityCellDataStorage infinityCellDataStorage) {
-        cells.put(uuid, infinityCellDataStorage);
-        setDirty();
+    InfinityCellDataStorage get(UUID id) {
+        return cells.get(id);
     }
 
-    public InfinityCellDataStorage getOrCreateCell(UUID uuid) {
-        if (!cells.containsKey(uuid)) {
-            updateCell(uuid, new InfinityCellDataStorage());
-        }
-        return cells.get(uuid);
+    InfinityCellDataStorage create(UUID id, boolean big) {
+        return cells.computeIfAbsent(id, ignored -> new InfinityCellDataStorage(big));
     }
 
-    public void modifyCell(UUID cellID, ListTag keys, long[] amounts) {
-        InfinityCellDataStorage cellToModify = getOrCreateCell(cellID);
-        if (keys != null && amounts != null) {
-            cellToModify.keys = keys;
-            cellToModify.amounts = amounts;
-        }
-        updateCell(cellID, cellToModify);
-    }
-
-    public void removeCell(UUID uuid) {
-        cells.remove(uuid);
-        setDirty();
+    void removeCell(UUID id) {
+        cells.remove(id);
     }
 }

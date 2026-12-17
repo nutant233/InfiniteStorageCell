@@ -1,6 +1,6 @@
 package org.infinitestoragecell;
 
-import appeng.api.ids.AECreativeTabIds;
+import net.minecraft.world.item.CreativeModeTab;
 import appeng.api.implementations.blockentities.IChestOrDrive;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.storage.StorageCells;
@@ -9,17 +9,15 @@ import appeng.api.storage.cells.ICellHandler;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import appeng.menu.me.common.MEStorageMenu;
-import me.ramidzkh.mekae2.ae2.MekanismKeyType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.event.level.LevelEvent;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -38,51 +36,42 @@ public class InfiniteStorageCell {
 
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
 
-    public static final RegistryObject<Item> INFINITE_CELL_COMPONENT = ITEMS.register("infinite_cell_component", () -> new Item(new Item.Properties().fireResistant()));
+    public static final RegistryObject<Item> INFINITE_CELL_COMPONENT = ITEMS.register("infinite_cell_component", () -> new Item(new Item.Properties().tab(CreativeModeTab.TAB_MISC).fireResistant()));
     public static final RegistryObject<Item> INFINITY_ITEM_CELL = ITEMS.register("infinity_item_cell", () -> new InfinityCellItem(AEKeyType.items()));
     public static final RegistryObject<Item> INFINITY_FLUID_CELL = ITEMS.register("infinity_fluid_cell", () -> new InfinityCellItem(AEKeyType.fluids()));
-    public static final RegistryObject<Item> INFINITY_CHEMICAL_CELL;
+    public static final RegistryObject<Item> INFINITY_GENERAL_CELL = ITEMS.register("infinity_general_cell", () -> new InfinityCellItem(null));
 
-    static {
-       if (ModList.get().isLoaded("appmek")) {
-           INFINITY_CHEMICAL_CELL = ITEMS.register("infinity_chemical_cell", () -> new InfinityCellItem(MekanismKeyType.TYPE));
-       } else {
-           INFINITY_CHEMICAL_CELL = null;
-       }
-    }
+    public static final RegistryObject<Item> INFINITY_BIG_CELL = ITEMS.register("infinity_big_cell", () -> new InfinityCellItem(null));
 
     public InfiniteStorageCell() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::commonSetup);
         ITEMS.register(modEventBus);
-        modEventBus.addListener(this::addCreative);
         modEventBus.register(Config.class);
         MinecraftForge.EVENT_BUS.addListener(InfiniteStorageCell::onLevelLoad);
+        MinecraftForge.EVENT_BUS.addListener(InfiniteStorageCell::onLevelUnload);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        StorageCells.addCellHandler(InfinityCellHandler.INSTANCE);
-        StorageCells.addCellGuiHandler(new InfinityCellGuiHandler());
+        event.enqueueWork(() -> {
+            StorageCells.addCellHandler(InfinityCellHandler.INSTANCE);
+            StorageCells.addCellGuiHandler(new InfinityCellGuiHandler());
+        });
     }
 
-    private void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == AECreativeTabIds.MAIN) {
-            event.accept(INFINITE_CELL_COMPONENT);
-            event.accept(INFINITY_ITEM_CELL);
-            event.accept(INFINITY_FLUID_CELL);
-            if (INFINITY_CHEMICAL_CELL!=null) {
-                event.accept(INFINITY_CHEMICAL_CELL);
-            }
+    private static void onLevelLoad(WorldEvent.Load event) {
+        if (event.getWorld() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            InfinityCellSavaedData.INSTANCE = level.getDataStorage().computeIfAbsent(
+                    InfinityCellSavaedData::new, InfinityCellSavaedData::new, "infinite_storage_cell_data");
         }
     }
 
-    private static void onLevelLoad(LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
-            InfinityCellSavaedData.INSTANCE = serverLevel.getDataStorage().computeIfAbsent(InfinityCellSavaedData::new, InfinityCellSavaedData::new, "infinite_storage_cell_data");
+    private static void onLevelUnload(WorldEvent.Unload event) {
+        if (event.getWorld() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            InfinityCellSavaedData.INSTANCE = null;
         }
     }
-
     private static class InfinityCellGuiHandler implements ICellGuiHandler {
 
         @Override

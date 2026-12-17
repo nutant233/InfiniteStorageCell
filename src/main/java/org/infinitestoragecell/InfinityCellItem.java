@@ -1,43 +1,43 @@
 package org.infinitestoragecell;
 
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AEKeyType;
-import com.google.common.base.Preconditions;
-import lombok.Getter;
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import org.infinitestoragecell.storage.InfinityCellHandler;
-import org.infinitestoragecell.storage.InfinityCellInventory;
 
 import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
+import java.text.DecimalFormat;
 import java.util.List;
 
-@Getter
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class InfinityCellItem extends Item {
+    @Nullable private final AEKeyType keyType;
 
-    private final AEKeyType keyType;
-
-    public InfinityCellItem(AEKeyType keyType) {
-        super(new Properties().stacksTo(1).fireResistant());
+    public InfinityCellItem(@Nullable AEKeyType keyType) {
+        super(new Properties().tab(CreativeModeTab.TAB_MISC).stacksTo(1).fireResistant());
         this.keyType = keyType;
+    }
+
+    public boolean isBig() {
+        return this == InfiniteStorageCell.INFINITY_BIG_CELL.get();
+    }
+
+    public boolean accepts(AEKey key) {
+        return keyType == null || keyType.contains(key);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
-        Preconditions.checkArgument(stack.getItem() == this);
-        InfinityCellInventory handler = InfinityCellHandler.INSTANCE.getCellInventory(stack, null);
-        CompoundTag tag = stack.getTag();
-        if (tag != null && handler != null && handler.hasUUID()) {
-            tooltip.add(Component.literal("UUID: ").withStyle(ChatFormatting.GRAY).append(Component.literal(handler.getUUID().toString()).withStyle(ChatFormatting.AQUA)));
-            tooltip.add(Component.literal("Byte: ").withStyle(ChatFormatting.GRAY).append(Component.literal(handler.getTotalStorage()).withStyle(ChatFormatting.GREEN)));
+        var tag = stack.getTag();
+        if (tag != null && tag.hasUUID("uuid")) {
+            tooltip.add(new TextComponent("UUID: " + tag.getUUID("uuid")).withStyle(ChatFormatting.AQUA));
+            tooltip.add(new TextComponent(new DecimalFormat("#,##0.###").format(tag.getDouble("bytes")) + " B")
+                    .withStyle(ChatFormatting.GREEN));
         }
     }
 }

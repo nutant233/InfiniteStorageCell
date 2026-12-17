@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "infinitestoragecell:item/infinity_big_cell" }
+}

@@ -1,0 +1,114 @@
+<h1>Infinite Storage Cell</h1>
+
+<p><strong>Keep your quarry running, store fluids alongside items, and upgrade a filled cell without emptying it first.</strong></p>
+
+<p>Infinite Storage Cell adds four late-game storage cells to <a href="https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2">Applied Energistics 2</a>. Put one in a powered ME Drive and use your existing terminals, import buses, and crafting network. The cells have no fixed byte budget or type limit.</p>
+
+<hr />
+
+<h2>Which cell fits your base?</h2>
+
+<table>
+  <thead>
+    <tr><th>Cell</th><th>What it stores</th><th>When to use it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Infinity Item Cell</td><td>Items</td><td>Your quarry keeps bringing home stone, ores, and dozens of variants.</td></tr>
+    <tr><td>Infinity Fluid Cell</td><td>Fluids</td><td>Your processing line needs a shared supply of water, lava, and other fluids.</td></tr>
+    <tr><td>Infinity General Cell</td><td>Items, fluids, and compatible AE2 storage types</td><td>You want one drive slot to serve a mixed production line.</td></tr>
+    <tr><td>BigInteger Universal Cell</td><td>The same types as the General Cell, with arbitrary-precision counts</td><td>A single resource can exceed the signed 64-bit limit.</td></tr>
+  </tbody>
+</table>
+
+<hr />
+
+<h2>Inside a working ME network</h2>
+
+<h3>A quarry that keeps finding new ores</h3>
+
+<p>Install an Infinity Item Cell and route the quarry output into your ME network. As new stone variants and ores arrive, the cell accepts additional item types without needing another slot for each group of types. Your existing buses still determine how fast materials move.</p>
+
+<h3>A factory with one drive slot left</h3>
+
+<p>Your machines need iron ingots and water, and your processing line produces several fluids. Install an Infinity General Cell to keep them together. If an installed AE2 integration exposes another storage type, such as Mekanism chemicals, the General and BigInteger cells can accept it too.</p>
+
+<h3>A resource counter that reaches its limit</h3>
+
+<p>A regular cell can hold up to <strong>9,223,372,036,854,775,807</strong> units of each distinct resource. If one resource reaches that limit, take the General Cell to a smithing table and upgrade it. Its stored contents stay linked to the upgraded cell.</p>
+
+<p>The BigInteger cell keeps the full count even when AE2 can only report a smaller number. For example, add 17 units to a resource already at the regular limit. An AE2 query can still report at most the limit. After you withdraw that many units, <strong>17 remain</strong>.</p>
+
+<hr />
+
+<h2>Crafting and upgrades</h2>
+
+<h3>Craft an Infinity Storage Component</h3>
+
+<table>
+  <thead>
+    <tr><th>Left</th><th>Center</th><th>Right</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Nether Star</td><td>Block of Netherite</td><td>Nether Star</td></tr>
+    <tr><td>256k ME Storage Component</td><td>Spatial Anchor</td><td>256k ME Storage Component</td></tr>
+    <tr><td>Nether Star</td><td>Block of Netherite</td><td>Nether Star</td></tr>
+  </tbody>
+</table>
+
+<h3>Use a smithing table</h3>
+
+<p>Each row uses one base and one addition. <strong>Minecraft 1.20.1, 1.21.1, and 26.1.2</strong> also require an AE2 Fluix Upgrade Smithing Template for each upgrade. <strong>Minecraft 1.18.2 and 1.19.2</strong> use the two-slot smithing table.</p>
+
+<table>
+  <thead>
+    <tr><th>Base</th><th>Addition</th><th>Result</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>256k ME Item Storage Cell</td><td>Infinity Storage Component</td><td>Infinity Item Cell</td></tr>
+    <tr><td>256k ME Fluid Storage Cell</td><td>Infinity Storage Component</td><td>Infinity Fluid Cell</td></tr>
+    <tr><td>Infinity Item Cell</td><td>Infinity Fluid Cell</td><td>Infinity General Cell</td></tr>
+    <tr><td><strong>1 Infinity General Cell</strong></td><td><strong>1 Infinity Storage Component</strong></td><td><strong>BigInteger Universal Cell</strong></td></tr>
+  </tbody>
+</table>
+
+<p>Use fresh, empty cells for the first three recipes. Named or configured cells may fail the ingredient check. <strong>The final upgrade accepts a filled General Cell.</strong> Put it in the base slot so the smithing table carries its storage identity over to the new cell.</p>
+
+<hr />
+
+<h2>How the two storage modes work</h2>
+
+<p>Regular cells keep one table of 64-bit counts. The BigInteger cell uses a separate implementation with one table of arbitrary-precision counts. Each resource has one authoritative count. Existing General Cell contents convert once when the upgraded cell first needs to change them.</p>
+
+<p>Regular cells are a good fit for most networks. BigInteger arithmetic costs more memory and CPU per update. The upgrade is useful when a single resource can grow beyond the regular limit. Available memory, disk space, and world save times still matter for large inventories.</p>
+
+<hr />
+
+<h2>Installation</h2>
+
+<p>Install the matching build of Infinite Storage Cell and Applied Energistics 2, along with the dependencies required by that AE2 release, on the server and clients.</p>
+
+<table>
+  <thead>
+    <tr><th>Mod loader</th><th>Minecraft versions</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Forge</td><td>1.18.2, 1.19.2, 1.20.1</td></tr>
+    <tr><td>NeoForge</td><td>1.21.1, 26.1.2</td></tr>
+  </tbody>
+</table>
+
+<hr />
+
+<h2>FAQ</h2>
+
+<h3>Does this require Mekanism?</h3>
+
+<p>No. For chemical storage, install a compatible AE2 integration that provides the chemical type. Keep that integration installed to access those resources.</p>
+
+<h3>Will a BigInteger cell make transfers faster?</h3>
+
+<p>The upgrade increases the count a cell can hold. AE2 still uses signed 64-bit quantities for individual transfers and inventory queries. A terminal may show a capped or abbreviated number, and very large withdrawals take multiple operations.</p>
+
+<h3>Can I move a filled cell to another world?</h3>
+
+<p>The item carries a storage identifier. The world save holds the contents. Copying the item alone does not transfer the inventory. Back up the complete world before changing Minecraft versions or downgrading the mod.</p>

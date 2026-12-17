@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "item",
   "key": {
     "A": {
       "item": "ae2:spatial_anchor"
