@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "item",
+  "category": "misc",
   "key": {
     "A": {
       "item": "ae2:spatial_anchor"
@@ -21,6 +21,6 @@
     "SNS"
   ],
   "result": {
-    "item": "infinitestoragecell:infinite_cell_component"
+    "id": "infinitestoragecell:infinite_cell_component"
   }
 }

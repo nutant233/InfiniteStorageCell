@@ -1,40 +1,30 @@
 package org.infinitestoragecell.storage;
 
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
+import appeng.api.stacks.KeyCounter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.List;
+abstract sealed class InfinityCellDataStorage permits LongCellStorage, BigCellStorage {
+    double bytes;
 
-public class InfinityCellDataStorage {
+    abstract boolean isEmpty();
+    abstract long insert(AEKey key, long amount, boolean commit);
+    abstract long extract(AEKey key, long amount, boolean commit);
+    abstract void collect(KeyCounter out);
+    abstract ListTag toNbt(HolderLookup.Provider provider);
+    abstract void load(GenericStack stack, CompoundTag tag);
 
-    public List<GenericStack> keys;
-
-    public InfinityCellDataStorage() {
-        this(new ArrayList<>());
-    }
-
-    private InfinityCellDataStorage(List<GenericStack> keys) {
-        this.keys = keys;
-    }
-
-    public Tag toNbt(HolderLookup.@NotNull Provider provider) {
-        var nbt = new ListTag();
-        keys.forEach(k -> {
-            nbt.add(GenericStack.writeTag(provider, k));
-        });
-        return nbt;
-    }
-
-    public static InfinityCellDataStorage fromNbt(HolderLookup.@NotNull Provider provider, ListTag nbt) {
-        var list = new ArrayList<GenericStack>();
-        nbt.forEach(k -> {
-            list.add(GenericStack.readTag(provider, (CompoundTag) k));
-        });
-        return new InfinityCellDataStorage(list);
+    static InfinityCellDataStorage fromNbt(HolderLookup.Provider provider, ListTag nbt, boolean big) {
+        InfinityCellDataStorage storage = big ? new BigCellStorage(nbt.size()) : new LongCellStorage(nbt.size());
+        for (Tag entry : nbt) {
+            var tag = (CompoundTag) entry;
+            var stack = GenericStack.readTag(provider, tag);
+            if (stack != null && stack.amount() > 0) storage.load(stack, tag);
+        }
+        return storage;
     }
 }

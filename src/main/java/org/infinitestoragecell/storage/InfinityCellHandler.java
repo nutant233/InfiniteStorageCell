@@ -5,7 +5,7 @@ import appeng.api.storage.cells.ISaveProvider;
 import net.minecraft.world.item.ItemStack;
 import org.infinitestoragecell.InfinityCellItem;
 
-public class InfinityCellHandler implements ICellHandler {
+public final class InfinityCellHandler implements ICellHandler {
 
     public static final InfinityCellHandler INSTANCE = new InfinityCellHandler();
 

@@ -41,6 +41,7 @@ public class InfiniteStorageCell {
     public static final DeferredHolder<Item, Item> INFINITY_ITEM_CELL = ITEMS.register("infinity_item_cell", () -> new InfinityCellItem(AEKeyType.items()));
     public static final DeferredHolder<Item, Item> INFINITY_FLUID_CELL = ITEMS.register("infinity_fluid_cell", () -> new InfinityCellItem(AEKeyType.fluids()));
     public static final DeferredHolder<Item, Item> INFINITY_GENERAL_CELL = ITEMS.register("infinity_general_cell", () -> new InfinityCellItem(null));
+    public static final DeferredHolder<Item, Item> INFINITY_BIG_CELL = ITEMS.register("infinity_big_cell", () -> new InfinityCellItem(null));
 
     public InfiniteStorageCell(IEventBus modEventBus) {
         modEventBus.addListener(this::commonSetup);
@@ -60,6 +61,7 @@ public class InfiniteStorageCell {
             event.accept(INFINITY_ITEM_CELL.get());
             event.accept(INFINITY_FLUID_CELL.get());
             event.accept(INFINITY_GENERAL_CELL.get());
+            event.accept(INFINITY_BIG_CELL.get());
         }
     }
 

@@ -1,6 +1,5 @@
 package org.infinitestoragecell.storage;
 
-import appeng.api.stacks.GenericStack;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -9,11 +8,10 @@ import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class InfinityCellSavaedData extends SavedData {
+public final class InfinityCellSavaedData extends SavedData {
 
     public static InfinityCellSavaedData INSTANCE = new InfinityCellSavaedData();
 
@@ -26,7 +24,7 @@ public class InfinityCellSavaedData extends SavedData {
         ListTag cellList = nbt.getList("list", CompoundTag.TAG_COMPOUND);
         for (int i = 0; i < cellList.size(); i++) {
             CompoundTag cell = cellList.getCompound(i);
-            cells.put(cell.getUUID("uuid"), InfinityCellDataStorage.fromNbt(provider, cell.getList("data", Tag.TAG_COMPOUND)));
+            cells.put(cell.getUUID("uuid"), InfinityCellDataStorage.fromNbt(provider, cell.getList("data", Tag.TAG_COMPOUND), cell.getBoolean("big")));
         }
     }
 
@@ -36,6 +34,7 @@ public class InfinityCellSavaedData extends SavedData {
         for (Map.Entry<UUID, InfinityCellDataStorage> entry : cells.entrySet()) {
             CompoundTag cell = new CompoundTag();
             cell.putUUID("uuid", entry.getKey());
+            if (entry.getValue() instanceof BigCellStorage) cell.putBoolean("big", true);
             cell.put("data", entry.getValue().toNbt(provider));
             cellList.add(cell);
         }
@@ -43,15 +42,12 @@ public class InfinityCellSavaedData extends SavedData {
         return nbt;
     }
 
-    public InfinityCellDataStorage getOrCreateCell(UUID uuid) {
-        return cells.computeIfAbsent(uuid, k -> new InfinityCellDataStorage());
+    public InfinityCellDataStorage getCell(UUID uuid) {
+        return cells.get(uuid);
     }
 
-    public void modifyCell(UUID cellID, List<GenericStack> keys) {
-        InfinityCellDataStorage cellToModify = getOrCreateCell(cellID);
-        if (keys != null) {
-            cellToModify.keys = keys;
-        }
+    public void modifyCell(UUID uuid, InfinityCellDataStorage storage) {
+        cells.put(uuid, storage);
         setDirty();
     }
 

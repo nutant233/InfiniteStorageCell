@@ -7,7 +7,7 @@
     "item": "ae2:fluid_storage_cell_256k"
   },
   "result": {
-    "item": "infinitestoragecell:infinity_fluid_cell"
+    "id": "infinitestoragecell:infinity_fluid_cell"
   },
   "template": {
     "item": "ae2:fluix_upgrade_smithing_template"
